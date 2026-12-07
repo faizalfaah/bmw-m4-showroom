@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090b10"><title>BMW M4 | Private Showroom</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#eef1f5;font-family:Arial,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+#brand{position:fixed;top:18px;left:20px;z-index:4;color:#202631;font-size:13px;letter-spacing:3px;font-weight:700;text-shadow:0 1px 8px #fff}
+#tag{position:fixed;top:42px;left:20px;z-index:4;color:#56606d;font-size:10px;letter-spacing:2px}
+#loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#f8fafc,#dfe5ed);color:#18202b;text-align:center;padding:24px}
+.panel{width:min(440px,92vw);padding:28px 24px;border:1px solid #fff;border-radius:22px;background:#ffffffdf;box-shadow:0 18px 60px #26364b20}
+h1{font-size:23px;letter-spacing:1px;margin:0 0 10px}.muted{font-size:13px;line-height:1.55;color:#596575}
+.track{height:7px;background:#dce2ea;border-radius:10px;overflow:hidden;margin:18px 0 8px}.bar{height:100%;width:0;background:linear-gradient(90deg,#d21f36,#ff6575);transition:width .15s}
+#status{font-size:12px;color:#596575}
+#hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:4;background:#101722cc;color:white;padding:11px 16px;border-radius:30px;font-size:11px;white-space:nowrap;pointer-events:none}
+#reset{position:fixed;right:16px;top:16px;z-index:5;border:0;border-radius:24px;padding:10px 14px;background:#111a;color:white;font-size:12px}
+#error{display:none;color:#b00020;font-size:12px;margin-top:12px;word-break:break-word}
+@media(max-width:600px){#brand{font-size:11px}#hint{font-size:10px;bottom:12px}}
+</style></head><body>
+<div id="brand">BMW M PERFORMANCE</div><div id="tag">M4 COMPETITION · PRIVATE SHOWROOM</div>
+<button id="reset">RESET VIEW</button>
+<div id="loading"><div class="panel"><h1>BMW M4 EXPERIENCE</h1><div class="muted">Preparing your black M4 with glowing red headlights. The model is being loaded in two small pieces for GitHub hosting.</div><div class="track"><div class="bar" id="bar"></div></div><div id="status">Loading showroom…</div><div id="error"></div></div></div>
+<div id="hint">DRAG TO LOOK AROUND · PINCH TO ZOOM</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const $=id=>document.getElementById(id), setStatus=(s,p)=>{$('status').textContent=s;if(p!==undefined)$('bar').style.width=p+'%';};
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xe9edf2);
+scene.fog=new THREE.Fog(0xe9edf2,22,65);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150); camera.position.set(7,3.2,8);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35)); renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.28;
+renderer.shadowMap.enabled=false; document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8793a4,2.15));
+const key=new THREE.DirectionalLight(0xffffff,3.1); key.position.set(5,9,6); scene.add(key);
+const fill=new THREE.DirectionalLight(0xffffff,2.0); fill.position.set(-7,4,-5); scene.add(fill);
+const rim=new THREE.DirectionalLight(0xdbe8ff,2.2); rim.position.set(0,5,8); scene.add(rim);
+// clean luxury hall
+const floorMat=new THREE.MeshStandardMaterial({color:0xe6eaf0,roughness:.28,metalness:.12});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat); floor.rotation.x=-Math.PI/2; floor.position.y=-.04; scene.add(floor);
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(4.8,4.8,.22,96),new THREE.MeshStandardMaterial({color:0xf9fafc,roughness:.25,metalness:.18}));
+platform.position.y=.08; scene.add(platform);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(4.68,.035,10,128),new THREE.MeshStandardMaterial({color:0xb8c2cf,metalness:.55,roughness:.25,emissive:0x252b35}));
+ring.rotation.x=Math.PI/2; ring.position.y=.2; scene.add(ring);
+// white gallery walls and ceiling beams, no centre pole
+const wallMat=new THREE.MeshStandardMaterial({color:0xf7f9fc,roughness:.75});
+function wall(w,h,x,y,z,ry=0){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),wallMat);m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);}
+wall(32,8,0,4,-13); wall(32,8,-13,4,0,Math.PI/2); wall(32,8,13,4,0,Math.PI/2);
+for(let i=-2;i<=2;i++){let beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,22),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.55}));beam.position.set(i*4,7.5,0);scene.add(beam);}
+const controls=new OrbitControls(camera,renderer.domElement); controls.target.set(0,1,0); controls.enableDamping=true; controls.dampingFactor=.075; controls.rotateSpeed=1.15; controls.zoomSpeed=1.0; controls.minDistance=3.2; controls.maxDistance=19; controls.maxPolarAngle=Math.PI*.48; controls.minPolarAngle=.18;
+let car;
+async function getPart(name){const r=await fetch(name);if(!r.ok)throw Error('Could not load '+name+' ('+r.status+')');return await r.arrayBuffer();}
+try{
+ setStatus('Loading model · part 1 of 2',5);
+ const a=await getPart('./bmw-model.part1');setStatus('Loading model · part 2 of 2',48);
+ const b=await getPart('./bmw-model.part2');setStatus('Building the 3D BMW…',86);
+ const bytes=new Uint8Array(a.byteLength+b.byteLength);bytes.set(new Uint8Array(a),0);bytes.set(new Uint8Array(b),a.byteLength);
+ const loader=new GLTFLoader();
+ loader.parse(bytes.buffer,'./',gltf=>{
+  car=gltf.scene;
+  // brighten dark body materials without flattening their texture detail
+  car.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   mats.forEach(m=>{if(!m)return;const n=(m.name||'').toLowerCase();
+    if(n.includes('headlight_b_l')||n.includes('headlight_b_r')){
+      m.emissive=new THREE.Color(0xff071b);m.emissiveIntensity=3.2;
+      if(m.color)m.color.set(0xff2438);
+    }
+    if(n.includes('carpaint')||n.includes('ext_pl_ao')){m.metalness=Math.max(m.metalness||0,.48);m.roughness=Math.min(m.roughness||.5,.32);}
+    m.needsUpdate=true;
+   });
+  }});
+  const box=new THREE.Box3().setFromObject(car), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
+  const scale=5.7/Math.max(size.x,size.z);car.scale.setScalar(scale);
+  car.position.x=-center.x*scale;car.position.z=-center.z*scale;car.position.y=-box.min.y*scale+.22;
+  // model orientation preserved; place it centrally
+  scene.add(car); controls.target.set(0,1,0);camera.position.set(7,3.1,8);controls.update();
+  setStatus('Ready · enjoy your BMW M4',100);setTimeout(()=>$('loading').style.display='none',650);
+ },e=>{throw e;});
+}catch(e){$('error').style.display='block';$('error').textContent='Loading error: '+e.message+' · Check that all three files are uploaded to the repository root.';setStatus('Could not load model');}
+$('reset').addEventListener('click',()=>{camera.position.set(7,3.1,8);controls.target.set(0,1,0);controls.update();});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+</script></body></html>
